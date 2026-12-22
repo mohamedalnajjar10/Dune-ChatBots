@@ -1,0 +1,28 @@
+id: 1
+event: message
+data: {"type": "message", "event_id": 1, "epoch": 1, "conversation_id": "c1", "payload": {"message_id": "m1", "seq": 1, "source": "visitor", "text": "متى يصل الشحن؟", "created_at": "2026-12-20T10:00:00Z"}}
+
+id: 2
+event: delta
+data: {"type": "delta", "event_id": 2, "epoch": 1, "conversation_id": "c1", "payload": {"message_id": "m2", "reply_to": "m1", "chunk": "خلال يومين"}}
+
+id: 3
+event: completed
+data: {"type": "completed", "event_id": 3, "epoch": 1, "conversation_id": "c1", "payload": {"message_id": "m2", "reply_to": "m1", "source": "ai", "text": "خلال يومين داخل الرياض."}}
+
+id: 4
+event: handoff
+data: {"type": "handoff", "event_id": 4, "epoch": 2, "conversation_id": "c1", "payload": {"status": "WAITING", "version": 2}}
+
+id: 5
+event: handoff
+data: {"type": "handoff", "event_id": 5, "epoch": 2, "conversation_id": "c1", "payload": {"status": "HUMAN", "version": 3, "assigned_to": "u8"}}
+
+id: 6
+event: message
+data: {"type": "message", "event_id": 6, "epoch": 2, "conversation_id": "c1", "payload": {"message_id": "m3", "seq": 3, "source": "agent", "text": "سأراجع التفاصيل معك.", "created_at": "2026-12-20T10:03:00Z"}}
+
+id: 7
+event: handoff
+data: {"type": "handoff", "event_id": 7, "epoch": 2, "conversation_id": "c1", "payload": {"status": "CLOSED", "version": 4}}
+

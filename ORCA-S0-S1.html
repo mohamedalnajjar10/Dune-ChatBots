@@ -1,0 +1,196 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dune | Orca · S0 + S1</title>
+<style>*{box-sizing:border-box}body{margin:0;font:16px/1.9 "Segoe UI",Tahoma,sans-serif;background:#f5f6f8;color:#192f36}header{background:#113b3d;color:white;padding:18px 5%;letter-spacing:2px}main{display:grid;grid-template-columns:265px minmax(0,1fr);max-width:1280px;margin:auto;gap:28px;padding:24px}nav{position:sticky;top:15px;max-height:95vh;overflow:auto;align-self:start}a{color:#116b64}nav a{display:block;text-decoration:none;padding:8px;font-size:14px;border-bottom:1px solid #ddd}nav a:hover{background:#dfede8}section{background:white;border:1px solid #dce2e4;border-radius:16px;margin:22px 0;padding:22px;overflow:auto}section:target{border-color:#128477}h1{line-height:1.4}h2{font-size:21px;margin:0 0 14px}pre{background:#112b35;color:#edfbf9;border-radius:10px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;line-height:1.7}pre.prompt{direction:rtl;background:#edf5f4;color:#173936}pre.prompt code{font:16px/1.9 "Segoe UI",Tahoma,sans-serif}button{border:0;background:#116b64;color:white;padding:8px 15px;border-radius:9px;cursor:pointer;font:inherit}td,th{padding:9px;border-bottom:1px solid #eee;text-align:right}table{width:100%;border-collapse:collapse}th{background:#eef4f5}@media(max-width:850px){main{display:block;padding:12px}nav{position:static;max-height:none}section{padding:15px}h1{font-size:25px}}@media print{nav,button{display:none}main{display:block}pre{color:black}}</style>
+<header dir="ltr">DUNE &nbsp; / &nbsp; ORCA &nbsp; • &nbsp; S0 + S1</header><main><nav><a href="#s1">01 · افحص الأدوات في PowerShell</a><a href="#s2">02 · احفظ نقطة البداية مرة واحدة</a><a href="#s3">03 · أنشئ مساحتين في Orca</a><a href="#s4">04 · Docker في مساحة Codex فقط الآن</a><a href="#s5">05 · برومبت 1 — Codex لتأسيس S0</a><a href="#s6">06 · برومبت 2 — Antigravity بالتوازي</a><a href="#s7">07 · راجع S0 قبل دمجها</a><a href="#s8">08 · ابدأ جولة الربط</a><a href="#s9">09 · برومبت 3 — Codex لخدمات S1</a><a href="#s10">10 · برومبت 4 — Antigravity لربط S1</a><a href="#s11">11 · اجمع الطرفين واختبر البناء المدمج</a><a href="#s12">12 · برومبت 5 — اختبار التكامل</a><a href="#s13">13 · الإغلاق</a></nav><div><h1>Dune · تشغيل S0 وS1 معًا</h1>
+<p>الويب المتجاوب والأداة المضمّنة وخدماتهما. استخدم هذا الدليل داخل نسخة Dune المحدثة التي تحتوي على compose.yaml وscripts/db.mjs وعقد من 35 عملية. لا يلزم تشغيل وكيل ثالث داخل Orca.</p>
+<p><strong>الجولة الأولى</strong> يعمل Codex على S0 ويحضر Antigravity واجهات S1 في مساحة مستقلة. <strong>الجولة الثانية</strong> بعد مراجعة S0 يكمل Codex خدمات S1 ويربط Antigravity الواجهات. لا يُغلق أي متطلب بمحاكاة.</p>
+<p><strong>لنسخة Dune على جهاز المالك، تم تجهيز Git والمساحتين. افتح المساحتين الموجودتين dune-s0-core وdune-s1-ui، وتحقق من الفرعين في الخطوة 03 ثم تابع من 04. عند استنساخ المستودع على جهاز آخر تخطَّ git init وأنشئ المساحتين من main.</strong></p><section id="s1"><h2>01 · افحص الأدوات في PowerShell</h2>
+<p>شغّل Docker Desktop وانتظر محرك Linux. افتح PowerShell ونفذ المجموعة التالية. عند فتح Terminal داخل Orca يمكنك إعادة فحص نسخ الأدوات هناك. سجّل الدخول إلى الوكيلين إذا طُلب منك ذلك.</p>
+<pre><code>Set-Location &quot;$HOME\Desktop\Dune&quot;
+Get-Location
+git --version
+node -v
+pnpm --version
+codex --version
+agy --version
+docker version
+docker compose version
+docker compose config --quiet
+git rev-parse --show-toplevel
+</code></pre>
+<p>تأكد من ظهور قسم Server في docker version. نجاح config بلا مخرجات طبيعي. ظهور fatal: not a git repository في الأمر الأخير متوقع قبل أول تهيئة. إن ظهر مسار مجلد أب، توقف وحدّد الجذر الصحيح. نسخة Node التي وُجدت على الجهاز v23.11.0 انتهى دعمها. سيحدد Codex نسخة LTS مدعومة ومتوافقة ويثبت إصدار المشروع دون تعديل النسخة العامة. لا تشغّل تثبيت حزم في الجذر قبل تأسيسه.</p>
+</section><section id="s2"><h2>02 · احفظ نقطة البداية مرة واحدة</h2>
+<p>نفّذ هذه المجموعة في مجلد Dune إذا لم يكن مستودعًا. إذا سبق إنشاء المستودع فاستخدم الفرع الأساسي الفعلي وتحقق من نظافته ومن وجود أول commit قبل إنشاء المساحات.</p>
+<pre><code>git init -b main
+git check-ignore .dune-local/app .dune-local/admin .env .dev.vars
+git status --short --untracked-files=all
+</code></pre>
+<p>تأكد من ظهور مسارات التجاهل الأربعة في ناتج check-ignore. راجع الملفات واستبعد أي مفاتيح أو بيانات خاصة قبل الإضافة.</p>
+<pre><code>git add -- .
+git diff --cached --stat
+git diff --cached --name-only
+</code></pre>
+<p>بعد مراجعة القائمة فقط، احفظ النسخة محليًا. لا حاجة إلى GitHub أو push.</p>
+<pre><code>git commit -m &quot;Baseline Dune web production specs and local PostgreSQL&quot;
+git status -sb
+git log -1 --oneline
+</code></pre>
+</section><section id="s3"><h2>03 · أنشئ مساحتين في Orca</h2>
+<ol>
+<li>افتح Orca Desktop وأضف مستودع Git محليًا من $HOME\Desktop\Dune. اختر Windows المحلي. احتفظ بالمجلد الأصلي للمراجعة والدمج.</li>
+<li>أنشئ New Workspace من المستودع نفسه. اختر Branch from ثم main المحلي. في Advanced اكتب Branch name كما في الجدول، ثم اختر الوكيل وأنشئ المساحة.</li>
+<li>كرر العملية للمساحة الثانية من main نفسه. لا تنشئ فرع الواجهات من عمل غير مكتمل.</li>
+<li>إذا لم يظهر الوكيل اختر Blank Terminal ثم شغّل codex أو agy في مساحته. استخدم جلسة كتابة واحدة لكل مساحة. إذا لم يُكتشف agy فمساره الحالي على الجهاز $env:LOCALAPPDATA\agy\bin\agy.exe.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>اسم العرض</th>
+<th>Branch name</th>
+<th>الوكيل</th>
+<th>قاعدة البيانات</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dune Foundation</td>
+<td>dune-s0-core</td>
+<td>Codex</td>
+<td>55432</td>
+</tr>
+<tr>
+<td>Dune Web</td>
+<td>dune-s1-ui</td>
+<td>Antigravity</td>
+<td>55433 عند الربط</td>
+</tr>
+</tbody>
+</table>
+<p>افتح تبويب Terminal عادي داخل كل مساحة، منفصلًا عن محادثة الوكيل. نفّذ الأوامر الآتية في كل منهما.</p>
+<pre><code>git rev-parse --show-toplevel
+git branch --show-current
+git rev-parse HEAD
+git worktree list
+git status --short
+</code></pre>
+<p>يجب أن يختلف المساران والفرعان ويتطابق HEAD قبل البدء. يعرض git worktree list الأصل والمساحتين. إذا عدّل Orca اسم الفرع فطابق الاسم الفعلي في الأوامر والبرومبتات قبل الإرسال.</p>
+</section><section id="s4"><h2>04 · Docker في مساحة Codex فقط الآن</h2>
+<p>في Terminal الخاصة بفرع dune-s0-core شغّل الآتي. لا تنقل .dune-local بين المجلدات. لا تستخدم docker compose up مباشرة لأن السكربت يختار اسم المشروع وينشئ أسراره.</p>
+<pre><code>$env:DUNE_DB_PORT = '55432'
+node scripts/db.mjs up
+node scripts/db.mjs status
+node scripts/db.mjs check
+</code></pre>
+<p>توقع Healthy وdune_app وrestricted = 1 و127.0.0.1:55432. يختبر السكربت الاتصال داخل الحاوية. اختبار اتصال التطبيق من Windows جزء من الربط اللاحق. لا تحتاج المعاينة الأولى إلى قاعدة. تغييرات بيئة تبويب PowerShell لا تنتقل تلقائيًا إلى الوكيل في تبويب آخر، لذا تحدد البرومبتات المنفذ أيضًا.</p>
+</section><section id="s5"><h2>05 · برومبت 1 — Codex لتأسيس S0</h2>
+<pre><code>أنت تعمل على Dune داخل Orca. تحقق من git rev-parse --show-toplevel وgit branch --show-current وgit status --short. الفرع المطلوب dune-s0-core. عند اختلافه توقف قبل الكتابة.
+اقرأ AGENTS.md و00-START.md وPROJECT.md وSTATUS.md ثم docs/PHASE-0.md وdocs/PRODUCTION.md وdocs/DOCKER.md وdocs/DECISIONS.md وdocs/TESTS.md. راجع المتطلبات الدقيقة في docs/SRS.md وdocs/TRACEABILITY.csv. المرجع الوحيد للعقد docs/contracts/openapi.yaml وللبث docs/contracts/conversation.sse.txt.
+المنتج ويب متجاوب وWidget وخدماتهما فقط. لا تضف تطبيقًا أصليًا. لا نشر أو push أو إنفاق أو اتصال ببيانات حقيقية أو رسائل خارجية. لا تنسخ أسرارًا أو تسجلها. لا تعدّل الدليل أو النموذج الأصلي أو الأرشيف. لا تنفذ دمجًا أو تغيّر الفرع. احفظ أعمالك وحدها في commits محلية بعد مراجعة الفرق، وأبلغني بمعرف الالتزام والأوامر والنتائج الفعلية والعوائق. لا تسجّل نجاح اختبار لم تنفذه.
+
+نفذ S0-01 إلى S0-07 كاملة. يعمل Antigravity الآن داخل s1-preview/ في فرع آخر. اترك هذا المسار له.
+1. افحص الأدوات وحدود المشروع. Node 23 غير مدعوم. اختر إصدار LTS مدعومًا ومتوافقًا مع أدوات Workers وReact Router وثبّته للمشروع مع إصدار pnpm محدد. لا تعدّل إعدادات الجهاز العامة. أنشئ package.json في الجذر قبل تثبيت أي حزم.
+2. أسس pnpm workspace وملف قفل واحدًا وTypeScript وlint وtypecheck وtest وbuild. أنشئ apps/web باستخدام React Router وapps/widget باستخدام TypeScript وapps/api باستخدام Hono على Workers وapps/jobs وpackages/core وpackages/contracts وpackages/sdk وpackages/i18n وtests/contract.
+3. استخدم compose.yaml وscripts/db.mjs الموجودين. اضبط DUNE_DB_PORT=55432 داخل جلستك، شغّل node scripts/db.mjs up ثم check. لا تحذف المخزن. تحقق من قابلية الإيقاف والعودة. لا تستخدم حساب الإدارة للتطبيق.
+4. تحقق من بنية العقد ومن ربط عملياته الـ35 بمصفوفة المتطلبات ومن أحداث SSE السبعة. ولّد SDK واختبر عدم انجرافه. لا تغير العقد لحل خطأ في العميل.
+5. نفذ محاكي loopback منفصلًا عن المنتج. اختبر POST /v1/messages مع Idempotency-Key و202 وmessage_id وstream_url، تكرار الطلب، تعارض 409، ثم GET /v1/conversations/{id}/events. غطّ FAQ والإكمال المباشر وdelta ثم completed مع reply_to والاستئناف عبر Last-Event-ID ومنع التكرار و410 ثم التاريخ وعزل زائر آخر.
+6. جهّز CI محليًا في ملفات المشروع مع تثبيت مقفل وبناء وفحص SDK واختبارات وقاعدة معزولة وإيقافها حتى عند الفشل. لا تدّعِ تشغيل CI مستضاف. أعد التحقق من نسخة نظيفة دون أسرار أو اعتماد على المجلد الأب.
+7. حدّث STATUS.md وdocs/TASKS.md وdocs/PHASE-0.md بالأدلة. أنشئ docs/S0-HANDOFF.md فيه إصدارات الأدوات، أوامر التشغيل والبناء والاختبارات الدقيقة، منافذ الويب وAPI، طريقة استهلاك SDK وحدود الملفات للوكيل الثاني. أبق اختبارات المنتج غير المنفذة NOT_RUN. توقف للمراجعة قبل S1.
+</code></pre>
+</section><section id="s6"><h2>06 · برومبت 2 — Antigravity بالتوازي</h2>
+<pre><code>أنت تعمل على Dune داخل Orca. تحقق من git rev-parse --show-toplevel وgit branch --show-current وgit status --short. الفرع المطلوب dune-s1-ui. عند اختلافه توقف قبل الكتابة.
+اقرأ AGENTS.md و00-START.md وPROJECT.md وSTATUS.md ثم docs/PHASE-0.md وdocs/PRODUCTION.md وdocs/DOCKER.md وdocs/DECISIONS.md وdocs/TESTS.md. راجع المتطلبات الدقيقة في docs/SRS.md وdocs/TRACEABILITY.csv. المرجع الوحيد للعقد docs/contracts/openapi.yaml وللبث docs/contracts/conversation.sse.txt.
+المنتج ويب متجاوب وWidget وخدماتهما فقط. لا تضف تطبيقًا أصليًا. لا نشر أو push أو إنفاق أو اتصال ببيانات حقيقية أو رسائل خارجية. لا تنسخ أسرارًا أو تسجلها. لا تعدّل الدليل أو النموذج الأصلي أو الأرشيف. لا تنفذ دمجًا أو تغيّر الفرع. احفظ أعمالك وحدها في commits محلية بعد مراجعة الفرق، وأبلغني بمعرف الالتزام والأوامر والنتائج الفعلية والعوائق. لا تسجّل نجاح اختبار لم تنفذه.
+
+أفوّضك الآن بتحضير S1-A المعزول بالتوازي مع تأسيس Codex. اقرأ docs/UX.md وdocs/PRD.md وdocs/assets/Dune.html. اكتب داخل s1-preview/ فقط. لا تغيّر apps أو packages أو ملفات الجذر أو العقد أو القفل أو الحالة. لا تثبت اعتماديات أو تبدأ Docker الآن.
+أنشئ معاينة ويب تفاعلية محلية قابلة للفتح من s1-preview/index.html، وأصولًا قابلة للنقل ومخطط مكونات وبيانات اصطناعية منفصلة. أعد استخدام لغة التصميم الحالية، وركّز على سد الفجوات دون إعادة بناء كل النموذج.
+غطّ FR-01–08 وFR-25 وFR-28. اعرض التسجيل والدخول والاستعادة، المتجر والفريق والدعوات والصلاحيات، المساعدين والمسودات، التخصيص والمعاينة وتعارض النسخة، المعرفة والتكرار، التحقق والنشر والتعليق، التضمين والجلسة، استيراد النص وحالاته، ومسار اللغة الثالثة. لا تفترض مزود هوية أو لغة ثالثة أو حدود استيراد معتمدة.
+اختبر العربية RTL والإنجليزية LTR، لوحة المفاتيح ومقاسات 375 و768 و1440 وحالات التحميل والفراغ والخطأ والحفظ. ميّز المحاكاة عن التنفيذ الحي.
+أنشئ s1-preview/HANDOFF.md يربط الشاشات باختبارات AT-01–08 وAT-25 وAT-28 وعمليات SDK، ويسرد التبعيات المطلوبة وفجوات العقد وقرارات D01 وD11 وD12 وخطة نقل المكونات. تحقق من أن جميع ملفات الفرق داخل s1-preview/ فقط. توقف قبل الربط.
+</code></pre>
+</section><section id="s7"><h2>07 · راجع S0 قبل دمجها</h2>
+<p>بينما يعمل الوكيلان، احسم D01 لمزود الهوية وأعمار الجلسات والدعوات، وD11 للغة الثالثة والاتجاه والمراجع، وD12 لصيغ الاستيراد وحجمه واحتفاظه وإعادة المحاولة والتنبيه. أرسل قراراتك إلى Codex ليدوّنها في docs/DECISIONS.md. لا تضع مفاتيح سرية في الرسالة. يمكن متابعة الأجزاء المستقلة أثناء انتظار القرارات.</p>
+<p>بعد أن ينتهي Codex افتح Terminal في المجلد الأصلي. لا يلزم انتظار المعاينة لدمج S0. راجع فرق Antigravity بعد حفظ عمله.</p>
+<pre><code>Set-Location &quot;$HOME\Desktop\Dune&quot;
+git status -sb
+git diff --stat main...dune-s0-core
+git diff --name-only main...dune-s1-ui
+git show dune-s0-core:docs/S0-HANDOFF.md
+</code></pre>
+<p>تأكد أن S0-01 حتى S0-07 لها أدلة، وأن الاختبارات أُعيدت من نسخة نظيفة. تحقق في كل مساحة من خلو git status --short من تغييرات معلقة. بعد اعتماد S0 فقط، من main النظيف نفّذ الآتي.</p>
+<pre><code>git merge --ff-only dune-s0-core
+git log -1 --oneline
+</code></pre>
+<p>إذا فشل الأمر راجع التاريخ. لا تستخدم reset أو force. نفّذ أوامر Git في التبويب العادي بعد انتهاء الوكيل المعني من الكتابة.</p>
+</section><section id="s8"><h2>08 · ابدأ جولة الربط</h2>
+<p>داخل Orca أنشئ مساحة Codex جديدة باسم dune-s1-api من main المحدّث. أوقف قاعدة S0 أولًا في مساحة dune-s0-core لتحرير المنفذ.</p>
+<pre><code>node scripts/db.mjs down
+</code></pre>
+<p>في مساحة dune-s1-api الجديدة، فعّل نسخة Node وpnpm المذكورتين في docs/S0-HANDOFF.md ثم نفّذ الآتي.</p>
+<pre><code>git branch --show-current
+$env:DUNE_DB_PORT = '55432'
+pnpm install --frozen-lockfile
+node scripts/db.mjs up
+</code></pre>
+<p>في مساحة dune-s1-ui بعد انتهاء التحضير وحفظه ونظافة الفرع، نفّذ الدمج أولًا. إذا ظهر تعارض، عالجه قبل المتابعة.</p>
+<pre><code>git status -sb
+git merge --no-edit main
+</code></pre>
+<p>فعّل نفس الإصدارات في مساحة الواجهة، ثم ثبّت الحزم. لا تحتوي قاعدة الواجهة المستقلة على تغييرات API التي لم تُدمج بعد.</p>
+<pre><code>$env:DUNE_DB_PORT = '55433'
+pnpm install --frozen-lockfile
+node scripts/db.mjs up
+</code></pre>
+<p>يمكن تأجيل تشغيل 55433 إلى حين وصول الترحيلات إذا كانت الواجهة تستهلك API التي يشغّلها Codex. في هذه الحالة تتصل الواجهة بعنوان HTTP المحلي الذي يرسله Codex، ويظل API وحده متصلًا بقاعدة 55432. لا تمرّر كلمة مرور القاعدة إلى المتصفح. للربط المشترك اتفقا على عنوان الويب وAPI والسماح بالأصل المحلي الصحيح. لا تفترض أن ملفات المساحتين تتزامن تلقائيًا.</p>
+</section><section id="s9"><h2>09 · برومبت 3 — Codex لخدمات S1</h2>
+<pre><code>أنت تعمل على Dune داخل Orca. تحقق من git rev-parse --show-toplevel وgit branch --show-current وgit status --short. الفرع المطلوب dune-s1-api. عند اختلافه توقف قبل الكتابة.
+اقرأ AGENTS.md و00-START.md وPROJECT.md وSTATUS.md ثم docs/PHASE-0.md وdocs/PRODUCTION.md وdocs/DOCKER.md وdocs/DECISIONS.md وdocs/TESTS.md. راجع المتطلبات الدقيقة في docs/SRS.md وdocs/TRACEABILITY.csv. المرجع الوحيد للعقد docs/contracts/openapi.yaml وللبث docs/contracts/conversation.sse.txt.
+المنتج ويب متجاوب وWidget وخدماتهما فقط. لا تضف تطبيقًا أصليًا. لا نشر أو push أو إنفاق أو اتصال ببيانات حقيقية أو رسائل خارجية. لا تنسخ أسرارًا أو تسجلها. لا تعدّل الدليل أو النموذج الأصلي أو الأرشيف. لا تنفذ دمجًا أو تغيّر الفرع. احفظ أعمالك وحدها في commits محلية بعد مراجعة الفرق، وأبلغني بمعرف الالتزام والأوامر والنتائج الفعلية والعوائق. لا تسجّل نجاح اختبار لم تنفذه.
+
+بعد اعتماد S0 ودمجها، نفّذ خدمات S1 فقط. اقرأ docs/S0-HANDOFF.md وdocs/DATA.md وdocs/API.md وdocs/SECURITY.md. أنت المالك الوحيد لـ apps/api وapps/jobs وdatabase والعقود وSDK وملف القفل والاعتماديات المشتركة وسجلات الحالة والتتبع. يملك Antigravity apps/web وapps/widget وpackages/i18n. لا تكتب فيها.
+اضبط DUNE_DB_PORT=55432 داخل جلستك، تحقق من Docker والاتصال من التطبيق باستخدام dune_app، واستخدم حساب الترحيل في الترحيلات فقط. اختبر ترحيل قاعدة جديدة وقاعدة موجودة والتراجع دون مسح مخازن المستخدم. ابدأ باختبارات القبول وطبّق FR-01–08 وFR-25 وFR-28.
+نفّذ هوية الفريق واستعادته وفق D01 وفصل جلسة الزائر، إنشاء المتجر والعضوية ذريًا ومنع التكرار، الدعوات وإبطال العضوية، المساعدين والمسودات والتخصيص وتعارض النسخ، المعرفة وتطبيع التكرار وإبطال الكاش، تحقق النطاق وشروط النشر والتعليق، جلسة الأداة المقيّدة بالأصل، الاستيراد النصي المعزول ومتابعة حالته وفق D12، والتحقق من اللغات وفق D11. اختبر متجرين وهوية خاطئة وتكرار الطلب والتزامن.
+إذا بقي قرار مفتوحًا فأكمل الأجزاء المستقلة وحدّد العائق بدقة. استخدم بدائل محلية في الاختبارات فقط. لا تضف مسار دخول وهميًا إلى المنتج. لا تغيّر العقد بصمت. عند وجود فجوة اقترح فرقًا محددًا وحدّث العقد والعميل والاختبارات معًا بعد الاتفاق. نسّق الاعتماديات المطلوبة مع الواجهة.
+أبلغني مبكرًا بعنوان API المحلي وأصل الويب المسموح وأوامر التشغيل وبيانات اختبار اصطناعية غير سرية. شغّل الاختبارات المتاحة ودوّن أدلة AT-01–08 وAT-25 وAT-28. ميّز التحقق الخلفي عن النجاح الشامل وانتظر الدمج قبل إغلاق S1. لا تبدأ S2.
+</code></pre>
+</section><section id="s10"><h2>10 · برومبت 4 — Antigravity لربط S1</h2>
+<pre><code>أنت تعمل على Dune داخل Orca. تحقق من git rev-parse --show-toplevel وgit branch --show-current وgit status --short. الفرع المطلوب dune-s1-ui. عند اختلافه توقف قبل الكتابة.
+اقرأ AGENTS.md و00-START.md وPROJECT.md وSTATUS.md ثم docs/PHASE-0.md وdocs/PRODUCTION.md وdocs/DOCKER.md وdocs/DECISIONS.md وdocs/TESTS.md. راجع المتطلبات الدقيقة في docs/SRS.md وdocs/TRACEABILITY.csv. المرجع الوحيد للعقد docs/contracts/openapi.yaml وللبث docs/contracts/conversation.sse.txt.
+المنتج ويب متجاوب وWidget وخدماتهما فقط. لا تضف تطبيقًا أصليًا. لا نشر أو push أو إنفاق أو اتصال ببيانات حقيقية أو رسائل خارجية. لا تنسخ أسرارًا أو تسجلها. لا تعدّل الدليل أو النموذج الأصلي أو الأرشيف. لا تنفذ دمجًا أو تغيّر الفرع. احفظ أعمالك وحدها في commits محلية بعد مراجعة الفرق، وأبلغني بمعرف الالتزام والأوامر والنتائج الفعلية والعوائق. لا تسجّل نجاح اختبار لم تنفذه.
+
+تأكد أن S0 المراجعة موجودة في الفرع وأن docs/S0-HANDOFF.md وs1-preview/HANDOFF.md متاحان. اقرأهما مع docs/UX.md. نفّذ S1-B في apps/web وapps/widget وpackages/i18n فقط. انقل الأصول القابلة لإعادة الاستخدام من المعاينة إلى تطبيق React Router والأداة. أبق s1-preview خارج ناتج الإنتاج.
+غطّ FR-01–08 وFR-25 وFR-28. نفّذ الحالات الفعلية للنماذج والصلاحيات وقوائم الفريق وتعارض النسخ وإبطال الجلسة وتعطيل النشر والاستيراد ولغات D11. اختبر الأداة من صفحة مستقلة وأصل مرفوض. تحقق من أن تحميل الصفحة لا يفتح جلسة توليد. راجع الوصول بلوحة المفاتيح واتجاهات النص وأحجام 375 و768 و1440.
+استهلك SDK المولد. عند توفر API المحلية من Codex استخدم عنوان HTTP المتفق عليه. لا تتصل الواجهة بقاعدة البيانات. عند تشغيل الخادم محليًا في مساحتك بعد وصول الترحيلات اضبط DUNE_DB_PORT=55433 في جلستك واستخدم سكربت القاعدة. لا تشغّل خادمين على المنفذ نفسه. اعزل المحاكيات في الاختبارات، ولا تضع شريط المعاينة أو تبديل الأدوار الوهمي أو مفاتيح في المنتج.
+لا تعدّل ملفات القفل أو العقود أو SDK أو الترحيلات أو ملفات الحالة المشتركة. ارفع طلبات الاعتماديات وفجوات العقد إلى Codex عبر المستخدم. استمر في الأجزاء المستقلة عند انتظار قرار. احفظ اختبارات الواجهة داخل مساراتك. أبلغني بما اختبر فعليًا في AT-01–08 وAT-25 وAT-28 وما يتطلب إعادة تحقق بعد الدمج. لا تبدأ S2.
+</code></pre>
+</section><section id="s11"><h2>11 · اجمع الطرفين واختبر البناء المدمج</h2>
+<p>بعد مراجعة فرع API ونظافته ونجاح فحوصه المتاحة ادمجه من main. دمج العمل محليًا لا يعني اعتماد المرحلة أو النشر.</p>
+<pre><code>Set-Location &quot;$HOME\Desktop\Dune&quot;
+git status -sb
+git diff --stat main...dune-s1-api
+git merge --ff-only dune-s1-api
+</code></pre>
+<p>داخل dune-s1-ui بعد حفظ التعديلات ونظافة الفرع نفّذ الآتي. لا تكمل بعد تعارض أو خطأ.</p>
+<pre><code>git status -sb
+git merge --no-edit main
+pnpm install --frozen-lockfile
+$env:DUNE_DB_PORT = '55433'
+node scripts/db.mjs up
+</code></pre>
+<p>نفّذ على قاعدة المساحة الثانية أوامر الترحيل والتشغيل المسجلة فعليًا في تسليم Codex. أوقف أي خادم يحتل المنفذ المطلوب أولًا. شغّل الفحص التالي في جلسة Antigravity الموجودة.</p>
+</section><section id="s12"><h2>12 · برومبت 5 — اختبار التكامل</h2>
+<pre><code>تحقق أنك داخل dune-s1-ui بعد دمج خدمات S1 في فرعك. راجع git status وgit log وdocs/S0-HANDOFF.md وأوامر الترحيل الفعلية قبل التشغيل. اختبر النسخة المدمجة في مساحتك على DUNE_DB_PORT=55433 مع بيانات مصطنعة دون خدمات مدفوعة أو حسابات حقيقية. لا تفعّل اختصار مصادقة. نفّذ التثبيت المقفل والفحص والبناء واختبارات العقد والعزل واختبارات AT-01 حتى AT-08 وAT-25 وAT-28 من واجهة الويب والأداة إلى API والقاعدة. افحص خصوصًا رفض النطاق المخالف وسحب العضوية وتعارض النسخ ومنع تكرار الاستيراد وفصل متجرين.
+قدّم جدولًا لكل اختبار بحالته PASS أو FAIL أو BLOCKED أو NOT_RUN مع الأمر والنتيجة ومعرّف البناء والدليل. ميّز ما اعتمد على محاكيات أو لم يُختبر مع مزود فعلي. أبلغ المسؤول عن كل عيب دون تغيير الملفات المشتركة. لا تدمج أو تنشر أو تبدأ S2.
+</code></pre>
+</section><section id="s13"><h2>13 · الإغلاق</h2>
+<p>عند نجاح المراجعة النهائية فقط، من main النظيف افحص الفرق وادخل تغييرات الواجهة. إذا تغير main منذ آخر مزامنة، أعد المزامنة والاختبار أولًا.</p>
+<pre><code>Set-Location &quot;$HOME\Desktop\Dune&quot;
+git status -sb
+git diff --stat main...dune-s1-ui
+git merge --ff-only dune-s1-ui
+git log -1 --oneline
+</code></pre>
+<p>طابق معرّف البناء المختبر مع الالتزام المدمج. كلّف Codex بتحديث سجلات الأدلة في فرع مراجعة جديد من main. اترك S1 مفتوحة عند تعذر أي اختبار مطلوب. نجاح هذه المرحلة يتطلب عشرة اختبارات قبول، أما الإصدار الكامل فيتطلب 29 اختبارًا و10 بوابات جودة ومراجعة بشرية. عند انتهاء العمل نفّذ الأمر التالي من كل مساحة شغّلت فيها قاعدة.</p>
+<pre><code>node scripts/db.mjs down
+</code></pre>
+<p>دليل محلي إضافي في docs/DOCKER.md وdocs/PRODUCTION.md وdocs/PHASE-0.md.</p>
+<p><a href="https://orca.dev/docs/model/worktrees">مساحات Orca</a> · <a href="https://orca.dev/docs/agents/codex">Codex</a> · <a href="https://orca.dev/docs/agents/antigravity">Antigravity</a> · <a href="https://nodejs.org/en/about/previous-releases">إصدارات Node.js</a></p></section></div></main>
+<script>for(const pre of document.querySelectorAll("pre")){const b=document.createElement("button"),prompt=pre.closest("section").querySelector("h2").textContent.includes("برومبت");if(prompt)pre.className="prompt";const title=prompt?"نسخ البرومبت":"نسخ الأوامر";b.textContent=title;pre.before(b);b.onclick=async()=>{try{await navigator.clipboard.writeText(pre.textContent.trim());b.textContent="تم النسخ"}catch{const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="اضغط Ctrl+C للنسخ"}setTimeout(()=>b.textContent=title,3000)}}</script></html>

@@ -1,0 +1,84 @@
+# دليل عقد التكامل والبث
+
+[العقد القابل للقراءة الآلية](contracts/openapi.yaml) · [مثال بث متتابع](contracts/conversation.sse.txt)
+
+جميع المسارات تحت /v1 على نطاق تمثيلي. تسجيل الدخول والاسترداد والخروج عبر مزود الهوية الذي سيحدده D01. لا يوجد خادم حي في هذه الحزمة. الحقول x-access تصف السياسة المطلوبة على الخادم.
+
+- public لا يتطلب Bearer، ويُفحص Origin والنطاق والنشر. visitor رمز جلسة الزائر. staff هوية مستخدم المنصة قبل اشتراط العضوية. team موظف أو مالك بعضوية نشطة. owner مالك فقط. both يقبل مساري الزائر والفريق مع تفويض المورد والحالة في الحالتين.
+- لا يضمن معرّف المسار حق الوصول. افحص العضوية وملكية المحادثة. يُشترط Idempotency-Key لكل كتابة، ونسخة المورد للتعديلات المتنافسة. الحذف المعرفي يستخدم X-Expected-Version.
+- يطابق العميل رمز الاستجابة والمحتوى. تستخدم الأخطاء code وdescription وrequest_id. 401 انتهاء الهوية، 403 منع، 404 مورد غير مرئي، 409 تعارض، 410 مؤشر بث قديم، 413 حجم، 422 تحقق، 429 تقييد، 503 تعذر مؤقت. راعِ Retry-After عند توفره.
+- إذا تأخر الرد بعد قبول الرسالة، يستعلم العميل عن التاريخ أو يستأنف البث. يستخدم المفتاح الأصلي لإعادة محاولة الطلب ذاته فقط. لا يوضع رمز وصول في عنوان URL.
+
+## مثال تنفيذي للعميل
+```http
+POST /v1/messages HTTP/1.1
+Authorization: Bearer <visitor-session>
+Idempotency-Key: demo-c1-001
+Content-Type: application/json
+
+{"conversation_id":"c1","text":"متى يصل الشحن؟"}
+```
+
+```json
+{"message_id":"m1","stream_url":"/v1/conversations/c1/events"}
+```
+
+استجابة 202 تعني القبول الدائم فقط. افتح البث باستخدام عميل يدعم إرسال Authorization وقراءة الأجزاء مثل fetch. اتصل بالمضيف الموثوق وحده. عند بدء اتصال دون مؤشر، اقرأ الأحداث المتاحة من البداية ضمن النافذة، أو اجلب لقطة التاريخ ثم اشترك بعد cursor_event_id. إذا كانت النافذة ناقصة استخدم 410. ترتيب الصفحات الأحدث أولًا بالصفحات ورسائل كل صفحة تصاعدية حسب seq. يمرر العميل next_cursor كما هو.
+
+يربط reply_to كل جزء أو إكمال أو فشل بمعرّف رسالة الزائر الأصلية. يمثّل message_id على الجزء معرّف الرد، ويبقى ثابتًا حتى اكتماله. بعد الاستئناف قارن event_id بآخر حدث عالجه العميل، ثم طابق جيل المحادثة.
+
+## دلالة الأحداث في الإصدار الأول
+| الحدث | تصرف العميل |
+|---|---|
+| message | أدرج رسالة زائر أو موظف محفوظة حسب message_id، وادمجها مع المعاينة المحلية |
+| delta | ألحق الجزء بعد رفض أي event_id مكرر أو epoch أقدم |
+| completed | استبدل النص المؤقت بالرد النهائي الكامل. قد يصل مباشرة لسؤال معتمد |
+| handoff | حدّث الحالة والنسخة والملكية، وامسح المسودة الآلية القديمة عند تبدل الجيل |
+| failed | أوقف مؤشر الكتابة واعرض البديل وفق الرمز دون إعادة تلقائية غامضة |
+
+أرسل نبضات SSE كتعليقات دون تغيير المؤشر. عند إعادة الاتصال استعمل آخر رقم عولج كاملًا. لا تُعد محاولة POST بسبب انغلاق GET. تُنفذ المصادقة عند الاستئناف ويُغلق البث عند سحب الإذن. لا تعني completed انتهاء صلاحية المحادثة.
+
+## فهرس العمليات
+| operationId | الطريقة والمسار | الوصول | النجاح |
+|---|---|---|---|
+| session | `GET /me` | staff | 200 |
+| workspace | `POST /tenants` | staff | 201 |
+| invite | `POST /tenants/{tenant}/invitations` | owner | 201 |
+| accept | `POST /invitations/accept` | staff | 200 |
+| revoke | `DELETE /tenants/{tenant}/members/{user}` | owner | 204 |
+| createBot | `POST /tenants/{tenant}/bots` | owner | 201 |
+| bots | `GET /tenants/{tenant}/bots` | team | 200 |
+| bot | `GET /bots/{bot}` | owner | 200 |
+| updateBot | `PATCH /bots/{bot}` | owner | 200 |
+| verifyDomain | `POST /bots/{bot}/verify-domain` | owner | 200 |
+| publish | `POST /bots/{bot}/publication` | owner | 200 |
+| publicConfig | `GET /public/bots/{bot}` | public | 200 |
+| visitorSession | `POST /visitor-sessions` | public | 201 |
+| entries | `GET /bots/{bot}/knowledge` | owner | 200 |
+| addEntry | `POST /bots/{bot}/knowledge` | owner | 201 |
+| editEntry | `PUT /bots/{bot}/knowledge/{entry}` | owner | 200 |
+| removeEntry | `DELETE /bots/{bot}/knowledge/{entry}` | owner | 204 |
+| createConversation | `POST /conversations` | visitor | 201 |
+| inbox | `GET /tenants/{tenant}/conversations` | team | 200 |
+| history | `GET /conversations/{id}/messages` | both | 200 |
+| send | `POST /messages` | both | 202 |
+| events | `GET /conversations/{id}/events` | both | 200 |
+| handoff | `POST /conversations/{id}/handoff` | visitor | 200 |
+| claim | `POST /conversations/{id}/claim` | team | 200 |
+| resolve | `POST /conversations/{id}/resolve` | team | 200 |
+| usage | `GET /bots/{bot}/usage` | owner | 200 |
+| limit | `PUT /bots/{bot}/limit` | owner | 200 |
+| metrics | `GET /bots/{bot}/metrics` | owner | 200 |
+| privacyRequest | `POST /tenants/{tenant}/privacy-requests` | owner | 202 |
+
+## الانتقال من مختبر الضغط
+الخادم القديم يجيب مباشرة بـ200 أو event: done. لا يصح استخدام نجاح ذلك المسار لإثبات عقد 202 ثم SSE. حدّث سيناريو العميل بحيث يسجل المؤشر قبل الإرسال ويطابق الرد بالرسالة والزمن ويختبر الاستئناف. شغّل العقد الجديد على محاكي منفصل قبل اختبار مزود حقيقي.
+
+## عمليات الإصدار الكامل
+- يرسل المالك نص المستند عبر importDocument ويحصل على 202 ومعرّف مهمة. يستعلم عبر importStatus حتى READY أو FAILED. لا تعاود الإرسال بمفتاح جديد عند انقطاع الرد.
+- يعرض listMembers أعضاء المتجر للمالك. يرسل assign هوية العضو ونسخة المحادثة، ويرسل reopen النسخة. يعيد كلاهما الحالة الجديدة أو تعارضًا يتطلب تحديث القراءة.
+- يحتوي Text على ar وen وadditional، وهو قاموس بمفتاح واحد هو رمز لغة D11. تُقيد قيم locale باللغات المعتمدة في الخادم، ويُرفض الرمز المخالف بـ422.
+- تعيد alerts تنبيهات المساعد للمالك. استرجعها عند فتح لوحة الاستهلاك وعند تحديث الفترة. لا يملك الموظف أو الزائر صلاحية عمليات الإدارة الست الجديدة.
+
+## [Docker وبيئة التطوير](DOCKER.md)
+اختبر الربط المحلي بدور dune_app. لا تغيّر العقد العام أو عنوان خادم الإنتاج من أجل عنوان قاعدة محلية.

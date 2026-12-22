@@ -1,0 +1,26 @@
+node_modules/
+.pnpm-store/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.dune-local/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Local credentials and development state
+*.pem
+*.key
+*.p12
+*.pfx
+.envrc
+.terraform/
+*.tfstate*
+*.tfvars

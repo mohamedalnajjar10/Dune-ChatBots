@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: dune
+      POSTGRES_USER: dune_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+    secrets: [admin_password, app_password]
+    ports:
+      - "127.0.0.1:${DUNE_DB_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/docker/init.sql:/docker-entrypoint-initdb.d/10-dune.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dune_admin", "-d", "dune"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+      start_period: 10s
+volumes:
+  pgdata:
+secrets:
+  admin_password:
+    file: ./.dune-local/admin
+  app_password:
+    file: ./.dune-local/app
