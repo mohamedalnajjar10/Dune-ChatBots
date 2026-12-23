@@ -11,6 +11,6 @@
     "@dune/core": "workspace:*"
   },
   "devDependencies": {
-    "miniflare": "4"
+    "miniflare": "5.20261217.1"
   }
 }

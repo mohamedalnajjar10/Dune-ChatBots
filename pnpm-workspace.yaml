@@ -6,5 +6,5 @@ packages:
 # may fetch a fallback binary. scripts/check-tools.mjs verifies both.
 strictDepBuilds: true
 allowBuilds:
-  esbuild@0.27.7: false
-  workerd@1.20260730.1: false
+  esbuild@0.28.2: false
+  workerd@1.20261217.1: false

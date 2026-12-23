@@ -9,7 +9,7 @@
   "devDependencies": {
     "@dune/sdk": "workspace:*",
     "@dune/contracts": "workspace:*",
-    "@hono/node-server": "1",
+    "@hono/node-server": "2.1.13",
     "hono": "4",
     "ajv": "8",
     "ajv-formats": "3"

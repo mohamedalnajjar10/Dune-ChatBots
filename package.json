@@ -20,9 +20,9 @@
     "@apidevtools/swagger-parser": "12",
     "@biomejs/biome": "2",
     "@types/node": "24",
-    "csv-parse": "6",
-    "esbuild": "0.27",
-    "jsdom": "^29.1.1",
+    "csv-parse": "7.0.3",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
     "openapi-typescript": "7",
     "typescript": "5.9",
     "yaml": "2"
