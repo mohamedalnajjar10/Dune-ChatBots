@@ -9,26 +9,22 @@ jobs:
     env:
       DUNE_DB_PORT: '55432'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .node-version
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
-      - name: Prepare ephemeral Compose files
-        # Linux bind mounts preserve the host mode. The private directory
-        # protects both files on the host, postgres must read app inside db.
+          package-manager-cache: false
+      - name: Install the package manager pinned in package.json
         run: |
           mkdir -m 700 .dune-local
-          for name in admin app; do
-            openssl rand -hex 32 | tr -d '\n' > ".dune-local/$name"
-          done
-          chmod 400 .dune-local/admin
-          chmod 444 .dune-local/app
+          npm install --prefix .dune-local/tools --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
+          echo "$PWD/.dune-local/tools/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: pnpm install --frozen-lockfile
       - run: node scripts/db.mjs up
       - run: node scripts/db.mjs check
       - run: pnpm verify
+      - run: pnpm generate && git diff --exit-code -- packages/contracts packages/sdk
       - if: always()
         run: node scripts/db.mjs down

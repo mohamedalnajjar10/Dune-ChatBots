@@ -273,6 +273,7 @@ test('reject wrong origin, missing key, invalid text, oversized body and cursor'
   for (const [text, status] of [
     ['  ', 422],
     ['a'.repeat(2001), 422],
+    [` ${'a'.repeat(2000)}`, 422],
     ['a'.repeat(16385), 413],
   ] as const) {
     const result = await send(client, id, text)

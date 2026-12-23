@@ -1,5 +1,5 @@
 {
- "files":{"includes":["**","!!**/dist","!!**/node_modules","!!**/generated.ts","!!scripts/db.mjs"]},
- "formatter":{"indentStyle":"space","lineWidth":100},
- "javascript":{"formatter":{"semicolons":"asNeeded","quoteStyle":"single"}}
+  "files": { "includes": ["**", "!!**/dist", "!!**/node_modules", "!!**/generated.ts"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "javascript": { "formatter": { "semicolons": "asNeeded", "quoteStyle": "single" } }
 }

@@ -150,7 +150,7 @@ export function simulator(ttl = 3600000, clock = Date.now) {
     )
       return fail(c, 422, 'invalid_message')
     const text = input.text.trim()
-    if (!text || Array.from(text).length > 2000) return fail(c, 422, 'invalid_text')
+    if (!text || Array.from(input.text).length > 2000) return fail(c, 422, 'invalid_text')
     const thread = c.get('visitor').threads.get(input.conversation_id)
     if (!thread) return fail(c, 404, 'not_found')
     return once(
