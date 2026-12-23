@@ -46,17 +46,27 @@ function accept({ chat, messages, events }: Thread, text: string): S['Accepted']
   return { message_id, stream_url: `/v1/conversations/${conversation_id}/events` }
 }
 
-export function simulator(ttl = 3600000) {
+export function simulator(ttl = 3600000, clock = Date.now) {
   const app = new Hono<{ Variables: { visitor: Visitor; token: string } }>().basePath('/v1')
   const visitors = new Map<string, Visitor>()
   const writes = new Map<string, { body: string; result: Result }>()
   // No await between checking the key and recording the synthetic result.
   function once(c: Context, scope: string, body: object, status: 201 | 202, run: () => Result) {
+    // A slow upload can outlive authentication in the request middleware.
+    const visitor = c.get('visitor')
+    if (visitor && visitor.expires <= clock()) return fail(c, 401, 'invalid_session')
     const key = JSON.stringify([scope, c.req.path, c.req.header('Idempotency-Key')])
     const fingerprint = JSON.stringify(body)
     const old = writes.get(key)
-    if (old)
+    if (old) {
+      // The public creation key alone must never recover a visitor credential.
+      if ('access_token' in old.result) {
+        if (c.req.header('Authorization') !== `Bearer ${old.result.access_token}`)
+          return fail(c, 409, 'key_conflict')
+        if (Date.parse(old.result.expires_at) <= clock()) return fail(c, 401, 'invalid_session')
+      }
       return old.body === fingerprint ? c.json(old.result, status) : fail(c, 409, 'key_conflict')
+    }
     if (writes.size >= 2000) return fail(c, 429, 'restart_simulator')
     const result = run()
     writes.set(key, { body: fingerprint, result })
@@ -89,7 +99,7 @@ export function simulator(ttl = 3600000) {
     if (c.req.path !== '/v1/visitor-sessions') {
       const token = /^Bearer (\S+)$/.exec(c.req.header('Authorization') ?? '')?.[1] ?? ''
       const visitor = visitors.get(token)
-      if (!visitor || visitor.expires <= Date.now()) return fail(c, 401, 'invalid_session')
+      if (!visitor || visitor.expires <= clock()) return fail(c, 401, 'invalid_session')
       c.set('visitor', visitor)
       c.set('token', token)
     }
@@ -107,7 +117,7 @@ export function simulator(ttl = 3600000) {
       return fail(c, 422, 'invalid_visitor')
     return once(c, input.bot_id, { bot_id: input.bot_id, locale: input.locale }, 201, () => {
       const access_token = uuid()
-      const expires = Date.now() + ttl
+      const expires = clock() + ttl
       visitors.set(access_token, { bot: input.bot_id, expires, threads: new Map() })
       return { access_token, expires_at: new Date(expires).toISOString() }
     })
@@ -145,7 +155,7 @@ export function simulator(ttl = 3600000) {
     if (!thread) return fail(c, 404, 'not_found')
     return once(
       c,
-      c.get('token'),
+      JSON.stringify([c.get('token'), input.conversation_id]),
       { conversation_id: input.conversation_id, text: input.text },
       202,
       () => accept(thread, text),
@@ -154,23 +164,31 @@ export function simulator(ttl = 3600000) {
   app.get('/conversations/:id/messages', (c) => {
     const thread = c.get('visitor').threads.get(c.req.param('id'))
     if (!thread) return fail(c, 404, 'not_found')
-    const limit = Number(c.req.query('limit') ?? 20)
-    const end = Number(c.req.query('cursor') ?? thread.messages.length)
-    if (
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100 ||
-      !Number.isInteger(end) ||
-      end < 0 ||
-      end > thread.messages.length
-    )
-      return fail(c, 422, 'invalid_page')
+    const rawLimit = c.req.query('limit') ?? '20'
+    if (!/^(?:[1-9]\d?|100)$/.test(rawLimit)) return fail(c, 422, 'invalid_page')
+    const limit = Number(rawLimit)
+    // Anchor older pages to the first snapshot, not the newest event at read time.
+    const cursor = c.req.query('cursor')
+    let end = thread.messages.length
+    let watermark = thread.events.length
+    let updated = thread.chat.updated_at
+    if (cursor !== undefined) {
+      const parts = /^([a-f0-9-]+):(\d+):(\d+)$/.exec(cursor)
+      if (!parts || parts[1] !== thread.chat.conversation_id) return fail(c, 422, 'invalid_page')
+      watermark = Number(parts[2])
+      end = Number(parts[3])
+      const event = thread.events[watermark - 1]
+      if (event?.type !== 'completed') return fail(c, 422, 'invalid_page')
+      const anchor = thread.messages.find((item) => item.message_id === event.payload.message_id)
+      if (!anchor || end < 1 || end >= anchor.seq) return fail(c, 422, 'invalid_page')
+      updated = anchor.created_at
+    }
     const start = Math.max(0, end - limit)
     return c.json({
-      conversation: thread.chat,
+      conversation: { ...thread.chat, updated_at: updated },
       items: thread.messages.slice(start, end),
-      cursor_event_id: thread.events.length,
-      next_cursor: start ? String(start) : undefined,
+      cursor_event_id: watermark,
+      next_cursor: start ? `${thread.chat.conversation_id}:${watermark}:${start}` : undefined,
     } satisfies S['History'])
   })
   app.get('/conversations/:id/events', (c) => {
@@ -183,7 +201,7 @@ export function simulator(ttl = 3600000) {
     if (cursor < thread.events.length - windowSize) return fail(c, 410, 'cursor_expired')
     return streamSSE(c, async (stream) => {
       let heartbeat = 0
-      while (!stream.aborted && Date.now() < visitor.expires) {
+      while (!stream.aborted && clock() < visitor.expires) {
         const event = thread.events[cursor]
         if (event) {
           await stream.writeSSE({
@@ -192,9 +210,9 @@ export function simulator(ttl = 3600000) {
             data: JSON.stringify(event),
           })
           cursor++
-        } else if (Date.now() >= heartbeat) {
+        } else if (clock() >= heartbeat) {
           await stream.write(': keepalive\n\n')
-          heartbeat = Date.now() + 5000
+          heartbeat = clock() + 5000
         }
         await stream.sleep(event ? 15 : 100)
       }

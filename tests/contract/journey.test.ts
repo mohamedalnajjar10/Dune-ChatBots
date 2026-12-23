@@ -162,6 +162,8 @@ test('AI: abort after three chunks, resume once, recover from 410 and page while
   assert(snapshot.next_cursor)
   await send(client, id, 'FAQ')
   const older = await history(client, id, { limit: 2, cursor: snapshot.next_cursor })
+  assert.equal(older.cursor_event_id, snapshot.cursor_event_id)
+  assert.deepEqual(older.conversation, snapshot.conversation)
   assert.deepEqual(
     older.items.map((m) => m.seq),
     [1, 2],
@@ -176,6 +178,18 @@ test('ownership enforced before replay, history and resume, keys scoped per visi
   const { client, id } = await visit()
   const key = crypto.randomUUID()
   const receipt = check('Accepted', (await send(client, id, 'FAQ', key)).data)
+  const second = check(
+    'Chat',
+    (await client.createConversation({ params: write(), body: { locale: 'ar' } })).data,
+  )
+  const separate = check('Accepted', (await send(client, second.conversation_id, 'FAQ', key)).data)
+  assert.notEqual(separate.message_id, receipt.message_id)
+  const page = await history(client, id, { limit: 1 })
+  assert(page.next_cursor)
+  const wrong = await client.history({
+    params: { ...path(second.conversation_id), query: { cursor: page.next_cursor } },
+  })
+  assert.equal(wrong.response.status, 422)
   for (const bot of ['local-a', 'local-b']) {
     const other = await visit(bot)
     assert.equal((await other.client.history({ params: path(id) })).response.status, 404)
@@ -195,6 +209,59 @@ test('ownership enforced before replay, history and resume, keys scoped per visi
     )
   }
   assert.equal((await createDuneClient(url).history({ params: path(id) })).response.status, 401)
+})
+test('public creation key cannot recover a visitor token, even on simultaneous retries', async () => {
+  const options = {
+    params: { header: { ...write().header, Origin: origin } },
+    body: { bot_id: 'local-a', locale: 'ar' },
+  }
+  const api = createDuneClient(url)
+  const results = await Promise.all([api.visitorSession(options), api.visitorSession(options)])
+  assert.deepEqual(results.map((r) => r.response.status).sort(), [201, 409])
+  const issued = check('VisitorToken', results.find((r) => r.data)?.data)
+  check('Failure', results.find((r) => r.error)?.error)
+  const replay = await createDuneClient(url, issued.access_token).visitorSession(options)
+  assert.deepEqual(replay.data, issued)
+  assert.match(replay.response.headers.get('cache-control') ?? '', /no-store/)
+})
+test('expiry stops an open stream before the next event and prevents resumption', async () => {
+  let time = Date.now()
+  const app = simulator(1000, () => time)
+  const localFetch: typeof fetch = async (input) => {
+    assert(input instanceof Request)
+    input.headers.set('Host', '127.0.0.1')
+    return app.fetch(input)
+  }
+  const session = await createDuneClient(url).visitorSession({
+    fetch: localFetch,
+    params: { header: { ...write().header, Origin: origin } },
+    body: { bot_id: 'local-a', locale: 'ar' },
+  })
+  const client = createDuneClient(url, check('VisitorToken', session.data).access_token)
+  const chat = await client.createConversation({
+    fetch: localFetch,
+    params: write(),
+    body: { locale: 'ar' },
+  })
+  const id = check('Chat', chat.data).conversation_id
+  const sent = await client.send({
+    fetch: localFetch,
+    params: write(),
+    body: { conversation_id: id, text: 'FAQ' },
+  })
+  assert.equal(sent.response.status, 202)
+  const stream = await client.events({ fetch: localFetch, params: path(id) })
+  assert.match(stream.response.headers.get('cache-control') ?? '', /no-store/)
+  assert(stream.data)
+  const reader = stream.data.getReader()
+  assert.equal((await reader.read()).done, false)
+  time += 1001
+  assert.equal((await reader.read()).done, true)
+  const again = await client.events({
+    fetch: localFetch,
+    params: { ...path(id), header: { 'Last-Event-ID': 1 } },
+  })
+  assert.equal(again.response.status, 401)
 })
 test('reject wrong origin, missing key, invalid text, oversized body and cursor', async () => {
   const { client, id } = await visit()
