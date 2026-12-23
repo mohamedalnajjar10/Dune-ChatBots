@@ -13,16 +13,18 @@
     "generate": "node scripts/generate.mjs",
     "check:contract": "node scripts/generate.mjs --check",
     "test": "node --test tests/contract/*.test.ts",
-    "verify": "pnpm check:contract && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "smoke": "node scripts/smoke.mjs && pnpm --filter @dune/api exec node local.mjs --smoke",
+    "verify": "pnpm check:contract && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm smoke"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "12",
     "@biomejs/biome": "2",
     "@types/node": "24",
-    "typescript": "5.9",
-    "@apidevtools/swagger-parser": "12",
-    "openapi-typescript": "7",
     "csv-parse": "6",
-    "yaml": "2",
-    "esbuild": "0.27"
+    "esbuild": "0.27",
+    "jsdom": "^29.1.1",
+    "openapi-typescript": "7",
+    "typescript": "5.9",
+    "yaml": "2"
   }
 }
