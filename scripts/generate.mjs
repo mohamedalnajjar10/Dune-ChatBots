@@ -12,6 +12,11 @@ const source = read('docs/contracts/openapi.yaml')
 const doc = parse(source, { maxAliasCount: 10000 })
 await SwaggerParser.validate(structuredClone(doc), { resolve: { external: false } })
 const ids = new Set()
+const index = new Set(
+  read('docs/API.md')
+    .split('\n')
+    .filter((line) => /^\| \w+ \| `[A-Z]+ /.test(line)),
+)
 const methods = []
 for (const [path, item] of Object.entries(doc.paths)) {
   for (const [method, op] of Object.entries(item)) {
@@ -20,6 +25,11 @@ for (const [path, item] of Object.entries(doc.paths)) {
     assert(!ids.has(id), id)
     ids.add(id)
     const verb = method.toUpperCase()
+    const status = Object.keys(op.responses).find((code) => code.startsWith('2'))
+    assert(
+      index.delete(`| ${id} | \`${verb} ${path}\` | ${op['x-access']} | ${status} |`),
+      `Check docs/API.md for ${id}`,
+    )
     const required = op.requestBody?.required || op.parameters.some((p) => p.required)
     const stream = op.responses[200]?.content?.['text/event-stream']
     const args = stream
@@ -32,7 +42,8 @@ for (const [path, item] of Object.entries(doc.paths)) {
     )
   }
 }
-assert.equal(ids.size, 35)
+assert.equal(ids.size, 37)
+assert.equal(index.size, 0, 'Unexpected API index rows')
 const rows = csv(read('docs/TRACEABILITY.csv'), {
   columns: true,
   bom: true,
@@ -94,4 +105,6 @@ ${methods.join('\n')}
   }
 }`,
 )
-console.log('OpenAPI OK · 35 operations · 29 trace rows · 7 SSE frames')
+console.log(
+  `OpenAPI OK · ${ids.size} operations · ${rows.length} trace rows · ${frames.length} SSE frames`,
+)

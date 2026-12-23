@@ -2,4 +2,4 @@
 *.zip binary
 *.png binary
 *.woff2 binary
-*.csv -text
+*.csv -text whitespace=trailing-space,space-before-tab,cr-at-eol

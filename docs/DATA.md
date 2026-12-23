@@ -8,7 +8,8 @@
 | users | id, issuer, subject, email | فريد على issuer وsubject. لا كلمة مرور |
 | tenants | id, name, timezone, state | منطقة زمنية صالحة ومراجعة تغييرها |
 | memberships | tenant_id, user_id, role, revoked_at | فريد للزوج ومالك نشط دائمًا |
-| invitations | tenant_id, email, token_digest, expires_at, accepted_at | رمز أحادي الاستخدام، تخزين البصمة فقط |
+| invitations | tenant_id, id, email, token_digest, created_at, expires_at, accepted_at | رمز أحادي الاستخدام، تخزين البصمة فقط، لا تخرج في القائمة |
+| import_jobs | tenant_id, bot_id, id, created_at, locale, status, actor_id, idempotency_key | تاريخ خاص بالمالك مرتب بوقت الإنشاء والمعرّف دون المدخل المؤقت |
 | bots | tenant_id, id, name, status, version, knowledge_version, style, contact | تفرد الزوج ورقم إصدار متزايد |
 | bot_domains | tenant_id, bot_id, hostname, challenge, verified_at | مطابقة مضيف دقيق وإبطال التوثيق عند تغييره |
 | visitor_sessions | tenant_id, bot_id, id, origin, expires_at, revoked_at | لا يحفظ رمز قابل للاستخدام كنص صريح |
