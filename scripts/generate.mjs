@@ -4,7 +4,7 @@ import SwaggerParser from '@apidevtools/swagger-parser'
 import { parse as csv } from 'csv-parse/sync'
 import openapiTS, { astToString } from 'openapi-typescript'
 import { parse } from 'yaml'
-import { validator } from '../tests/contract/schema.mjs'
+import { validator } from '../tests/contract/schema.ts'
 
 const read = (path) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
 const source = read('docs/contracts/openapi.yaml')
