@@ -24,7 +24,9 @@ try {
   ])
     globalThis[key] = window[key]
   const src = document.querySelector('script[type=module]').getAttribute('src')
-  await import(new URL(src.slice(1), root))
+  const entry = new URL(src.slice(1), root)
+  assert.match(readFileSync(entry, 'utf8'), /^["']use client["'];/)
+  await import(entry)
   await import('../apps/widget/dist/widget.js')
   for (const [locale, dir] of [
     ['ar', 'rtl'],

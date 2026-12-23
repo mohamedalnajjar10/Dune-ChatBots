@@ -2,5 +2,9 @@ packages:
   - apps/*
   - packages/*
   - tests/contract
-onlyBuiltDependencies:
-  - esbuild
+# Require the platform binaries from the frozen lock. Neither install.js
+# may fetch a fallback binary. scripts/check-tools.mjs verifies both.
+strictDepBuilds: true
+allowBuilds:
+  esbuild@0.27.7: false
+  workerd@1.20260730.1: false

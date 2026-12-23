@@ -14,7 +14,7 @@
     "check:contract": "node scripts/generate.mjs --check",
     "test": "node --test tests/contract/*.test.ts",
     "smoke": "node scripts/smoke.mjs && pnpm --filter @dune/api exec node local.mjs --smoke",
-    "verify": "pnpm check:contract && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm smoke"
+    "verify": "node scripts/check-tools.mjs && pnpm check:contract && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm smoke"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "12",
