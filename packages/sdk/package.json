@@ -1,0 +1,13 @@
+{
+  "name": "@dune/sdk",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --outfile=dist/index.js"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.15",
+    "@dune/contracts": "workspace:*"
+  }
+}

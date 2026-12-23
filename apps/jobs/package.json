@@ -1,0 +1,11 @@
+{
+  "name": "@dune/jobs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --outfile=dist/index.js"
+  },
+  "dependencies": {
+    "@dune/core": "workspace:*"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@dune/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort"
+  },
+  "dependencies": {
+    "react": "19",
+    "react-dom": "19",
+    "react-router": "7",
+    "@dune/i18n": "workspace:*",
+    "@dune/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8",
+    "@types/react": "19",
+    "@types/react-dom": "19"
+  }
+}

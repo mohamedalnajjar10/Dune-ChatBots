@@ -1,0 +1,16 @@
+{
+  "name": "@dune/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --outfile=dist/index.js",
+    "dev": "pnpm build && node local.mjs"
+  },
+  "dependencies": {
+    "hono": "4",
+    "@dune/core": "workspace:*"
+  },
+  "devDependencies": {
+    "miniflare": "4"
+  }
+}
