@@ -1,1 +1,1 @@
-export type { components, operations, paths } from './generated.ts'
+export type { components, operations, paths } from './generated.js'
