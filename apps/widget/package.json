@@ -1,0 +1,13 @@
+{
+  "name": "@dune/widget",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --minify --outfile=dist/widget.js"
+  },
+  "dependencies": {
+    "@dune/i18n": "workspace:*",
+    "@dune/sdk": "workspace:*"
+  },
+  "devDependencies": {}
+}

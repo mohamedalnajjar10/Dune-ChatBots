@@ -1,0 +1,30 @@
+{
+  "name": "dune",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "lint": "biome check apps packages scripts tests/contract",
+    "typecheck": "tsc --noEmit",
+    "build": "pnpm -r run build",
+    "generate": "node scripts/generate.mjs",
+    "check:contract": "node scripts/generate.mjs --check",
+    "test": "node --test tests/contract/*.test.ts",
+    "smoke": "node scripts/smoke.mjs && pnpm --filter @dune/api exec node local.mjs --smoke",
+    "verify": "node scripts/check-tools.mjs && pnpm check:contract && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm smoke"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "12",
+    "@biomejs/biome": "2",
+    "@types/node": "24",
+    "csv-parse": "7.0.3",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "openapi-typescript": "7",
+    "typescript": "5.9",
+    "yaml": "2"
+  }
+}

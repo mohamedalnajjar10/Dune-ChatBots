@@ -1,5 +1,8 @@
 .git
 .dune-local
+**/.dune-local
+**/.pnpm-store
+s1-preview
 .env*
 **/.env*
 **/.dev.vars*
